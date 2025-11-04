@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Punto de Venta Veterinario (Pro)</title>
+    <!-- Incluimos Tailwind CSS para un diseño moderno --><script src="https://cdn.tailwindcss.com"></script>
+    <!-- Importamos la fuente Inter --><link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Source+Code+Pro:wght@400;600&display=swap" rel="stylesheet"> <!-- Fuente para recibo -->
+    <style>
+        /* Paleta de colores inspirada en la imagen */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* bg-slate-100, fondo general */
+        }
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #e2e8f0; } /* bg-slate-200 */
+        ::-webkit-scrollbar-thumb { background: #94a3b8; } /* bg-slate-400 */
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; } /* bg-slate-500 */
+
+        /* Header (Barra superior) */
+        .header-bar {
+            background-color: #1e293b; /* bg-slate-800 */
+            color: #e2e8f0; /* text-slate-200 */
+        }
+        .header-bar h1 {
+            color: #ffffff; /* text-white */
+        }
+        .header-bar .header-button {
+            @apply p-2 rounded-md text-slate-300 hover:bg-slate-700 hover:text-white transition-all;
+        }
+
+        /* Panel Izquierdo (Orden) */
+        .order-panel {
+            background-color: #ffffff; /* bg-white */
+            position: relative; /* Necesario para la marca de agua */
+        }
+        .total-display {
+            color: #0d9488; /* text-teal-600 */
+        }
+        
+        /* Marca de Agua */
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-25deg);
+            font-size: 4.5rem; /* 72px */
+            font-weight: 900;
+            opacity: 0.1;
+            pointer-events: none;
+            z-index: 10;
+            text-align: center;
+            white-space: nowrap;
+        }
+        .watermark-paid { color: #10B981; /* green-500 */ }
+        .watermark-cancelled { color: #EF4444; /* red-500 */ }
+        .cart-item-disabled { opacity: 0.7; pointer-events: none; }
+
+
+        /* Panel Derecho (Productos) */
+        .content-panel {
+            background-color: #f8fafc; /* bg-slate-50 */
+        }
+
+        /* Botones de Departamento */
+        .department-button { /* Estilo para cuando se muestran como grid principal */
+            @apply p-4 h-32 flex flex-col items-center justify-center text-center rounded-lg shadow-md font-semibold text-gray-700 bg-white border border-gray-200 transition-all hover:shadow-lg hover:-translate-y-1 cursor-pointer;
+        }
+        /* No necesitamos clase active si solo se muestra un nivel */
+        .department-button .dept-icon {
+            @apply w-10 h-10 mb-2; /* Icono más grande */
+        }
+        .department-button .dept-icon img {
+            @apply w-full h-full object-contain;
+        }
+        .department-button .dept-icon svg {
+            @apply w-full h-full;
+        }
+        .department-button .dept-name {
+            @apply text-sm leading-tight; /* Nombre un poco más grande */
+        }
+
+        /* Tarjetas de Producto */
+        .product-card {
+            @apply bg-white rounded-xl shadow-md overflow-hidden cursor-pointer hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1;
+        }
+        .product-card img { @apply h-32 w-full object-cover; }
+        .product-card h3 { @apply text-sm font-semibold text-gray-800 h-10 overflow-hidden; }
+        .product-card p { @apply text-md font-bold text-blue-600 mt-1; }
+
+        /* Botón de Pagar */
+        .pay-button {
+            @apply w-full bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition-all;
+        }
+        
+        /* Estilos MWS Tablas Modernas */
+        .mws-modern-table-container { @apply overflow-x-auto; } /* Contenedor para scroll horizontal */
+        .mws-modern-table { @apply min-w-full divide-y divide-gray-200 bg-white rounded-lg shadow-sm border border-gray-200; }
+        .mws-modern-table thead th { @apply px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider bg-gray-50 rounded-t-lg; }
+        .mws-modern-table tbody tr:hover { @apply bg-blue-50; } /* Resaltado al pasar el ratón */
+        .mws-modern-table tbody td { @apply px-6 py-4 whitespace-nowrap text-sm text-gray-800 border-b border-gray-100; }
+        .mws-modern-table tbody tr:last-child td { @apply border-b-0; } /* Quitar borde inferior en la última fila */
+        .mws-modern-table tbody tr td:last-child { @apply text-right space-x-2; } /* Alinea botones a la derecha */
+        .mws-button { @apply inline-flex items-center px-3 py-1 border border-transparent rounded-md shadow-sm text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors; }
+        .mws-button-red { @apply inline-flex items-center px-3 py-1 border border-transparent rounded-md shadow-sm text-xs font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-colors; }
+        
+        .mws-menu-button {
+            @apply flex flex-col items-center justify-center p-4 rounded-xl shadow-md cursor-pointer transition-all duration-200 ease-in-out bg-white text-gray-800 hover:shadow-lg hover:-translate-y-1;
+        }
+        .mws-menu-button img { @apply w-20 h-20 object-contain mb-2; }
+        .mws-menu-button span { @apply text-sm font-semibold text-center; }
+        
+        /* Editor de SpeedKeys */
+        .speedkey-editor-grid {
+            @apply grid grid-cols-4 lg:grid-cols-6 gap-3;
+        }
+        .speedkey-editor-btn {
+            @apply p-3 h-24 flex flex-col items-center justify-center text-center rounded-lg shadow-sm font-semibold text-gray-700 bg-white border-2 border-dashed border-gray-300 transition-all hover:shadow-md hover:border-blue-500 hover:text-blue-600 cursor-pointer;
+        }
+        .speedkey-editor-btn .dept-icon {
+            @apply w-8 h-8 mb-1;
+        }
+        .speedkey-editor-btn .dept-icon img, .speedkey-editor-btn .dept-icon svg {
+            @apply w-full h-full object-contain;
+        }
+        .speedkey-editor-btn .dept-name {
+            @apply text-xs leading-tight;
+        }
+        
+        /* Modal de Iconos */
+        .icon-picker-grid {
+            @apply grid grid-cols-6 gap-2;
+        }
+        .icon-picker-btn {
+            @apply p-2 rounded-lg bg-gray-100 hover:bg-blue-100 border-2 border-transparent hover:border-blue-500 cursor-pointer;
+        }
+        .icon-picker-btn svg, .icon-picker-btn img {
+            @apply w-10 h-10 mx-auto;
+        }
+        
+        /* Estilos del Recibo */
+        .receipt-modal-content {
+            font-family: 'Source Code Pro', monospace;
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            width: 320px; /* Ancho típico de ticket */
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+        .receipt-header, .receipt-footer { text-align: center; margin-bottom: 10px; }
+        .receipt-divider { border-top: 1px dashed #ccc; margin: 10px 0; }
+        .receipt-item { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 3px; }
+        .receipt-item span:first-child { flex-grow: 1; margin-right: 10px; }
+        .receipt-item span:last-child { min-width: 60px; text-align: right; }
+        .receipt-total { display: flex; justify-content: space-between; font-weight: bold; font-size: 0.9rem; margin-top: 10px; }
+
+        /* Estilo Historial Clínico */
+        .history-entry-card {
+            @apply p-4 border border-gray-200 rounded-lg bg-white shadow-sm mb-3;
+        }
+        .history-entry-card p:first-child { @apply font-semibold text-sm text-gray-600 mb-1; }
+        .history-entry-card p:last-child { @apply text-gray-800 text-sm; }
+    </style>
+</head>
+<body class="h-screen overflow-hidden flex flex-col">
+
+    <!-- Header superior --><header class="header-bar shadow-md py-3 px-6 flex items-center justify-between z-20">
+        <div class="flex items-center">
+            <h1 class="text-2xl font-bold">VetPOS Pro</h1>
+            <button onclick="openClientModal()" class="header-button flex items-center ml-4">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd" />
+                </svg>
+                Cliente
+            </button>
+            <span class="ml-6 text-gray-400">Cliente: <span id="current-client-name" class="font-semibold text-white">Público General</span></span>
+        </div>
+        <div class="flex items-center space-x-4">
+            <input type="search" id="global-search-bar" placeholder="Buscar producto..." class="w-64 px-4 py-2 bg-slate-700 border border-slate-600 text-white rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            
+            <button onclick="openProviderModal()" class="header-button flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z" />
+                </svg>
+                Proveedor
+            </button>
+            
+            <button onclick="showMWS()" class="header-button">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </button>
+
+            <span class="text-gray-300 font-medium" id="current-time"></span>
+        </div>
+    </header>
+
+    <!-- Contenedor principal del POS --><div class="flex flex-grow overflow-hidden">
+
+        <!-- Panel Izquierdo: Orden Actual --><div class="w-full md:w-1/3 lg:w-2/5 xl:w-1/3 order-panel p-6 flex flex-col shadow-lg z-10">
+            <!-- Contenedor para la Marca de Agua -->
+            <div id="watermark-container"></div>
+            
+            <div class="flex justify-between items-center mb-4 z-20">
+                <h2 class="text-xl font-bold text-gray-800">Detalle de la Orden</h2>
+                <span class="text-gray-500 font-semibold">Orden: <span id="order-number" class="text-gray-900">2024-001</span></span>
+            </div>
+
+            <!-- Contenedor de los items de la orden --><div id="cart-items" class="flex-grow overflow-y-auto pr-2 custom-scroll z-20">
+                <!-- Los productos agregados aparecerán aquí --><p id="empty-cart-message" class="text-gray-500 text-center mt-10">No hay productos en la orden.</p>
+            </div>
+
+            <!-- Resumen de la orden --><div class="mt-auto pt-6 border-t-2 border-gray-100 z-20">
+                <div class="flex justify-between text-md text-gray-600 mb-2">
+                    <span>Subtotal:</span>
+                    <span id="cart-subtotal">$0.00</span>
+                </div>
+                <!-- IVA Eliminado -->
+                <div class="flex justify-between text-2xl font-bold total-display mb-6">
+                    <span>Total:</span>
+                    <span id="cart-total">$0.00</span>
+                </div>
+
+                <!-- Botones de acción --><div class="grid grid-cols-2 gap-4">
+                    <button id="cancel-clear-button" onclick="clearOrCancelOrder()" class="w-full bg-red-100 text-red-700 font-semibold py-3 rounded-lg hover:bg-red-200 transition-all">
+                        Cancelar
+                    </button>
+                    <button id="pay-button" onclick="showPaymentModal()" class="pay-button">
+                        Pagar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel Derecho: Menús y Productos --><div class="w-full md:w-2/3 lg:w-3/5 xl:w-2/3 content-panel p-6 flex flex-col">
+            <!-- Breadcrumbs / Navegación -->
+            <div id="breadcrumb-bar" class="mb-4 flex items-center space-x-2 text-gray-600 text-sm">
+                <!-- Se muestra condicionalmente, el botón Inicio siempre vuelve a la vista de departamentos -->
+                <button onclick="showDepartmentView()" class="font-semibold hover:text-blue-600">Inicio (Departamentos)</button>
+                <span id="breadcrumb-separator" class="hidden">/</span>
+                <span id="current-menu-display" class="font-semibold text-blue-600 hidden"></span>
+            </div>
+
+            <!-- Contenedor de Departamentos (YA NO SE USA DIRECTAMENTE AQUÍ) -->
+            <!-- <div id="department-container" class="mb-4 pb-4 border-b border-gray-300"> ... </div> -->
+
+            <!-- Contenedor de Menú Principal/Secundario o Grid de Productos -->
+            <div id="dynamic-content-area" class="flex-grow overflow-y-auto pr-2 custom-scroll">
+                <!-- Aquí se cargarán los botones de departamento o el grid de productos -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Pago (Oculto por defecto) --><div id="payment-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-8 rounded-lg shadow-xl text-center w-full max-w-sm">
+            <h2 class="text-2xl font-bold mb-4 text-blue-600">Método de Pago</h2>
+            <p class="text-gray-700 text-lg mb-6">Total a pagar: <span id="payment-modal-total" class="font-bold"></span></p>
+
+            <div class="grid grid-cols-2 gap-4 mb-6">
+                <button onclick="processPayment('Efectivo')" class="flex items-center justify-center bg-green-500 text-white font-semibold py-4 rounded-lg hover:bg-green-600 transition-all text-xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                    Efectivo
+                </button>
+                <button onclick="processPayment('Tarjeta')" class="bg-blue-600 text-white font-semibold py-4 rounded-lg hover:bg-blue-700 transition-all text-xl flex items-center justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" /></svg>
+                    Tarjeta
+                </button>
+            </div>
+            <button onclick="closePaymentModal()" class="w-full bg-gray-200 text-gray-700 font-semibold py-3 rounded-lg hover:bg-gray-300 transition-all">
+                Cancelar
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal de Cliente (Oculto por defecto) --><div id="client-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-lg">
+            
+            <!-- VISTA 1: BUSCAR/CREAR CLIENTE -->
+            <div id="client-view">
+                <h2 class="text-2xl font-bold mb-6 text-blue-600">Seleccionar Cliente</h2>
+                <div class="mb-4">
+                    <input type="text" id="client-search-input" placeholder="Buscar por nombre o teléfono..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="max-h-60 overflow-y-auto mb-6 border border-gray-200 rounded-lg">
+                    <ul id="client-list"> <!-- Clientes se cargarán aquí --> </ul>
+                </div>
+                <h3 class="text-xl font-bold mb-4 text-gray-800">Crear Nuevo Cliente</h3>
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div>
+                        <label for="new-client-name" class="block text-gray-700 text-sm font-semibold mb-1">Nombre Completo</label>
+                        <input type="text" id="new-client-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label for="new-client-phone" class="block text-gray-700 text-sm font-semibold mb-1">Teléfono</label>
+                        <input type="tel" id="new-client-phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div class="col-span-2">
+                        <label for="new-client-address" class="block text-gray-700 text-sm font-semibold mb-1">Dirección (Opcional)</label>
+                        <input type="text" id="new-client-address" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+                <div class="flex justify-end space-x-4">
+                    <button onclick="closeClientModal()" class="bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition-all">
+                        Cerrar
+                    </button>
+                    <button onclick="createNewClient()" class="bg-green-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-600 transition-all">
+                        Crear Cliente
+                    </button>
+                </div>
+            </div>
+
+            <!-- VISTA 2: SELECCIONAR PACIENTE (Nueva) -->
+            <div id="patient-view" class="hidden">
+                <h2 class="text-2xl font-bold mb-6 text-blue-600">Seleccionar Paciente</h2>
+                <h3 class="text-lg font-semibold text-gray-700 mb-4">Cliente: <span id="patient-view-client-name" class="text-black"></span></h3>
+                
+                <div class="max-h-60 overflow-y-auto mb-6 border border-gray-200 rounded-lg">
+                    <ul id="patient-list">
+                        <!-- Pacientes del cliente se cargarán aquí -->
+                    </ul>
+                </div>
+                
+                <div class="flex justify-between items-center space-x-4">
+                    <button onclick="showClientView()" class="bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition-all">
+                        &larr; Volver a Clientes
+                    </button>
+                    <div>
+                        <button onclick="addNewPatientForClient()" class="bg-green-500 text-white font-semibold py-2 px-4 rounded-lg hover:bg-green-600 transition-all">
+                            Añadir Paciente
+                        </button>
+                        <button onclick="selectClientOnly()" class="bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700 transition-all ml-2">
+                            Seleccionar solo Cliente
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modal de Proveedor --><div id="provider-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-sm">
+            <h2 class="text-2xl font-bold mb-6 text-blue-600">Pago a Proveedor</h2>
+            <div class="space-y-4">
+                <div>
+                    <label for="provider-name" class="block text-gray-700 text-sm font-semibold mb-1">Nombre del Proveedor</LabeL>
+                    <input type="text" id="provider-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="provider-amount" class="block text-gray-700 text-sm font-semibold mb-1">Monto a Pagar (MXN)</label>
+                    <input type="number" id="provider-amount" step="0.01" placeholder="0.00" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="provider-concept" class="block text-gray-700 text-sm font-semibold mb-1">Concepto</label>
+                    <input type="text" id="provider-concept" placeholder="Ej: Pedido croquetas" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+            <div class="flex justify-end space-x-4 mt-8">
+                <button onclick="closeProviderModal()" class="bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition-all">
+                    Cancelar
+                </button>
+                <button onclick="processProviderPayout()" class="bg-red-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-red-700 transition-all">
+                    Retirar Dinero
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal de Selector de Iconos --><div id="icon-picker-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 hidden">
+        <div class="bg-white p-8 rounded-lg shadow-xl w-full max-w-lg">
+            <h2 class="text-2xl font-bold mb-6 text-blue-600">Seleccionar Icono</h2>
+            <div id="icon-picker-grid" class="icon-picker-grid">
+                <!-- Los iconos pre-guardados se cargarán aquí -->
+            </div>
+            <div class="flex justify-end mt-6">
+                <button onclick="closeIconPicker()" class="bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition-all">
+                    Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal de Vista Previa de Recibo (NUEVO) --><div id="receipt-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center z-50 hidden">
+        <div class="receipt-modal-content">
+             <!-- Contenido del recibo se inyectará aquí -->
+        </div>
+    </div>
+
+
+    <script>
+        // --- BIBLIOTECA DE ICONOS (AHORA CON IMÁGENES PLACEHOLDER) ---
+        const iconLibrary = {
+            'default_icon': 'https://placehold.co/60x60/E2E8F0/94A3B8?text=Icono', // Placeholder genérico
+            'food_icon': 'https://placehold.co/60x60/FCD34D/B45309?text=Comida',
+            'service_icon': 'https://placehold.co/60x60/A5B4FC/3730A3?text=Servicio',
+            'toy_icon': 'https://placehold.co/60x60/FDBA74/C2410C?text=Juguete',
+            'meds_icon': 'https://placehold.co/60x60/FCA5A5/B91C1C?text=Medicina',
+            'accessory_icon': 'https://placehold.co/60x60/93C5FD/1E40AF?text=Accesorio',
+            'hygiene_icon': 'https://placehold.co/60x60/A7F3D0/047857?text=Higiene',
+            'pet_icon': 'https://placehold.co/60x60/D1D5DB/1F2937?text=Mascota', // Icono genérico de mascota
+            'health_icon': 'https://placehold.co/60x60/F87171/991B1B?text=Salud' // Icono relacionado a salud
+        };
+
+        // --- BASE DE DATOS DE PRODUCTOS (VALORES POR DEFECTO) ---
+        const allProducts_default = [
+            // Alimentos
+            { id: 1, name: 'ProPlan Cachorro (Razas Pequeñas) 3kg', price: 480.00, category: 'Alimentos', subcategory: 'Perro', img: 'https://placehold.co/150x150/E2E8F0/94A3B8?text=ProPlan+Cachorro', keywords: 'croquetas perro cachorro chico' },
+            { id: 2, name: 'Purina Dog Chow Adulto 15kg', price: 920.00, category: 'Alimentos', subcategory: 'Perro', img: 'https://placehold.co/150x150/E2E8F0/94A3B8?text=Dog+Chow', keywords: 'croquetas perro adulto grande' },
+            { id: 3, name: 'Royal Canin Gato Adulto Sterilised 2kg', price: 550.00, category: 'Alimentos', subcategory: 'Gato', img: 'https://placehold.co/150x150/E2E8F0/94A3B8?text=Royal+Gato', keywords: 'croquetas gato esterilizado' },
+            { id: 4, name: 'Nupec Perro Senior 8kg', price: 700.00, category: 'Alimentos', subcategory: 'Perro', img: 'https://placehold.co/150x150/E2E8F0/94A3B8?text=Nupec+Senior', keywords: 'croquetas perro viejo anciano' },
+            { id: 36, name: 'Kong Clásico para Perro', price: 250.00, category: 'Juguetes', subcategory: 'Perro', img: 'https://placehold.co/150x150/E2E8F0/94A3B8?text=Kong', keywords: 'kong juguete interactivo' },
+            { id: 37, name: 'Vacuna Séxtuple Canina', price: 450.00, category: 'Servicios', subcategory: 'Perro', img: 'https://placehold.co/150x150/E2E8F0/94A3B8?text=Vacuna+6ple', keywords: 'vacuna moquillo parvovirus' },
+            { id: 38, name: 'Consulta Médica', price: 350.00, category: 'Servicios', subcategory: 'General', img: 'https://placehold.co/150x150/E2E8F0/94A3B8?text=Consulta', keywords: 'consulta revision' },
+        ];
+        
+        // --- BASE DE DATOS DE DEPARTAMENTOS (VALORES POR DEFECTO) ---
+        // ACTUALIZADOS CON NUEVOS ICONOS (PLACEHOLDERS)
+        const departments_default = [
+            { id: 1, name: 'Alimentos', icon: 'food_icon' },      
+            { id: 2, name: 'Servicios', icon: 'service_icon' }, 
+            { id: 3, name: 'Juguetes', icon: 'toy_icon' },       
+            { id: 4, name: 'Medicinas', icon: 'meds_icon' },     
+            { id: 5, name: 'Accesorios', icon: 'accessory_icon' },
+            { id: 6, name: 'Higiene', icon: 'hygiene_icon' }       
+        ];
+
+
+        // Base de datos simulada de clientes (VALORES POR DEFECTO)
+        let clients_default = [
+            { id: 1, name: 'Juan Pérez', phone: '6641234567', address: 'Calle Ficticia #123, Tijuana' },
+            { id: 2, name: 'María López', phone: '6647654321', address: 'Avenida Siempre Viva #45, Ensenada' },
+            { id: 3, name: 'Carlos García', phone: '6865551234', address: 'Bulevar Imaginario #78, Mexicali' },
+        ];
+
+        // Base de datos simulada de pacientes (VALORES POR DEFECTO)
+        let patients_default = [
+            { id: 101, clientId: 1, name: 'Fido', species: 'Perro', breed: 'Labrador', age: 5, history: [{date: '2025-01-15', notes: 'Vacuna Séxtuple aplicada. Se observa buen estado general.'}] },
+            { id: 102, clientId: 2, name: 'Mishi', species: 'Gato', breed: 'Siames', age: 2, history: [{date: '2025-02-10', notes: 'Esterilización realizada sin complicaciones.'}] },
+            { id: 103, clientId: 1, name: 'Rex', species: 'Perro', breed: 'Pastor Alemán', age: 3, history: [] },
+        ];
+
+
+        // --- ESTADO DE LA APLICACIÓN (Se cargará desde localStorage) ---
+        let allProducts = [];
+        let clients = [];
+        let patients = [];
+        let departments = []; // AHORA ES UN ARRAY DE OBJETOS
+        let salesLog = []; // Registro de ventas persistente
+        let cart = []; // Carrito de compras (volátil)
+        let currentPatient = null; // Paciente actual seleccionado
+        let currentClient = { id: 0, name: 'Público General' }; // Cliente actual
+        let nextClientId; // ID para el próximo cliente
+
+        // --- ELEMENTOS DEL DOM ---
+        const cartItemsContainer = document.getElementById('cart-items');
+        const emptyCartMessage = document.getElementById('empty-cart-message');
+        const subtotalEl = document.getElementById('cart-subtotal');
+        const taxEl = document.getElementById('cart-tax'); // Ya no se usa, pero mantener por si acaso
+        const totalEl = document.getElementById('cart-total');
+        const globalSearchBar = document.getElementById('global-search-bar');
+        const paymentModal = document.getElementById('payment-modal');
+        const paymentModalTotal = document.getElementById('payment-modal-total');
+        const clientModal = document.getElementById('client-modal');
+        const clientList = document.getElementById('client-list');
+        const newClientNameInput = document.getElementById('new-client-name');
+        const newClientAddressInput = document.getElementById('new-client-address');
+        const newClientPhoneInput = document.getElementById('new-client-phone'); 
+        const currentClientNameEl = document.getElementById('current-client-name');
+        // const clientSearchInput = document.getElementById('client-search-input'); // Se busca dentro del DOMContentLoaded
+        const orderNumberEl = document.getElementById('order-number');
+        const currentTimeEl = document.getElementById('current-time');
+        const dynamicContentArea = document.getElementById('dynamic-content-area');
+        const currentMenuDisplay = document.getElementById('current-menu-display');
+        const breadcrumbSeparator = document.getElementById('breadcrumb-separator');
+        // const departmentContainer = document.getElementById('department-container'); // YA NO SE USA
+        const breadcrumbBar = document.getElementById('breadcrumb-bar');
+        const watermarkContainer = document.getElementById('watermark-container'); 
+        const iconPickerModal = document.getElementById('icon-picker-modal'); // NUEVO
+        const receiptModal = document.getElementById('receipt-modal'); // NUEVO
+        
+        // Vistas del Modal de Cliente
+        const clientView = document.getElementById('client-view');
+        const patientView = document.getElementById('patient-view');
+        const patientViewClientName = document.getElementById('patient-view-client-name');
+        const patientListUl = document.getElementById('patient-list');
+
+
+        // --- ESTRUCTURA DE MENÚ DINÁMICA (Solo para MWS) ---
+        const mwsMenuStructure = {
+             'MWS_Main': [
+                { name: 'Gestionar Productos', img: 'https://placehold.co/100x100/D1D5DB/374151?text=Productos', actionName: 'showProductManagement', actionArgs: [] },
+                { name: 'Gestionar Clientes', img: 'https://placehold.co/100x100/D1D5DB/374151?text=Clientes', actionName: 'showClientManagement', actionArgs: [] },
+                { name: 'Recibos y Reportes', img: 'https://placehold.co/100x100/D1D5DB/374151?text=Recibos', actionName: 'showSalesReport', actionArgs: [] }, // ACTUALIZADO
+                { name: 'Editar Departamentos', img: 'https://placehold.co/100x100/D1D5DB/374151?text=SpeedKeys', actionName: 'showDepartmentEditor', actionArgs: [] }, // ACTUALIZADO
+            ],
+            'MWS_Products': [
+                // { name: 'Gestionar Departamentos', img: 'https://placehold.co/100x100/D1D5DB/374151?text=Deptos', actionName: 'showDepartmentManagement', actionArgs: [] }, // Eliminado, se accede desde el principal
+                { name: 'Gestionar Productos', img: 'https://placehold.co/100x100/D1D5DB/374151?text=Productos', actionName: 'showProductEditor', actionArgs: [] },
+            ]
+        };
+
+
+        // --- FUNCIONES DE UTILIDAD Y PERSISTENCIA ---
+
+        /**
+         * Carga todos los datos desde localStorage al iniciar
+         */
+        function loadDataFromStorage() {
+            allProducts = JSON.parse(localStorage.getItem('vetPOS_products')) || allProducts_default;
+            clients = JSON.parse(localStorage.getItem('vetPOS_clients')) || clients_default;
+            patients = JSON.parse(localStorage.getItem('vetPOS_patients')) || patients_default;
+            salesLog = JSON.parse(localStorage.getItem('vetPOS_salesLog')) || [];
+            
+            // Cargar departamentos (array de objetos)
+            departments = JSON.parse(localStorage.getItem('vetPOS_departments')) || departments_default;
+            
+            // Asignar IDs si no existen (para datos por defecto)
+            nextClientId = clients.length > 0 ? Math.max(...clients.map(c => c.id)) + 1 : 1;
+        }
+
+        /**
+         * Guarda un conjunto de datos en localStorage
+         */
+        function saveDataToStorage(key, data) {
+             try {
+                localStorage.setItem(key, JSON.stringify(data));
+             } catch (error) {
+                 console.error(`Error saving data for key "${key}":`, error);
+                 // Podríamos intentar limpiar algo de espacio si es un error de cuota
+                 // localStorage.removeItem('some_old_data'); 
+             }
+        }
+
+        /**
+         * Genera un número de orden único (ej. 2024-001)
+         */
+        function generateOrderNumber() {
+            const date = new Date();
+            const year = date.getFullYear();
+            const lastOrderNum = localStorage.getItem('lastOrderNum') || 0;
+            const newOrderNum = parseInt(lastOrderNum) + 1;
+            localStorage.setItem('lastOrderNum', newOrderNum);
+            return `${year}-${String(newOrderNum).padStart(3, '0')}`;
+        }
+
+        /**
+         * Actualiza la hora actual en el header
+         */
+        function updateCurrentTime() {
+            const now = new Date();
+            currentTimeEl.textContent = now.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+        }
+
+
+        /**
+         * Formatea un número como moneda (ej. $1,234.56 MXN)
+         */
+        function formatCurrency(value) {
+            // Manejar valores no numéricos o negativos que vienen de GASTOS
+            if (isNaN(value)) return '$?.??';
+            return value.toLocaleString('es-MX', {
+                style: 'currency',
+                currency: 'MXN'
+            });
+        }
+        
+        /**
+         * Renderiza un icono (URL de imagen o default)
+         */
+        function renderIcon(iconKey) {
+            const iconUrl = iconLibrary[iconKey] || iconLibrary['default_icon'];
+            // Siempre retorna una etiqueta <img> ahora
+            return `<img src="${iconUrl}" alt="${iconKey}" class="w-full h-full object-contain">`;
+        }
+
+        /**
+         * Renderiza los productos en el dynamicContentArea
+         */
+        function renderProductsGrid(productsToRender) {
+            dynamicContentArea.innerHTML = ''; // Limpiar el área
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll'; // Reset class
+
+            if (productsToRender.length === 0) {
+                dynamicContentArea.innerHTML = `<p class="text-gray-500 text-center py-10">No hay productos en este departamento.</p>`;
+                return;
+            }
+
+            // Crear el grid
+            let gridHTML = '<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6">';
+            productsToRender.forEach(product => {
+                gridHTML += `
+                    <div onclick="addToCart(${product.id})" class="product-card">
+                        <img src="${product.img}" alt="${product.name}" onerror="this.src='https://placehold.co/150x150/E2E8F0/94A3B8?text=No+Imagen'">
+                        <div class="p-3">
+                            <h3 title="${product.name}">${product.name}</h3>
+                            <p>${formatCurrency(product.price)}</p>
+                        </div>
+                    </div>
+                `;
+            });
+            gridHTML += '</div>';
+            dynamicContentArea.innerHTML = gridHTML;
+        }
+
+        /**
+         * Agrega un producto al carrito
+         */
+        function addToCart(productId) {
+            // No se puede agregar al carrito si la orden está pagada/cancelada
+            if (watermarkContainer.innerHTML !== '') return; 
+            
+            const productToAdd = allProducts.find(p => p.id === productId);
+            if (!productToAdd) return;
+
+            const existingItem = cart.find(item => item.id === productId);
+
+            if (existingItem) {
+                existingItem.quantity++;
+            } else {
+                cart.push({ ...productToAdd, quantity: 1 });
+            }
+            renderCart();
+        }
+
+        /**
+         * Actualiza la cantidad de un item en el carrito
+         */
+        function updateQuantity(productId, change) {
+            const itemInCart = cart.find(item => item.id === productId);
+            if (itemInCart) {
+                itemInCart.quantity += change;
+                if (itemInCart.quantity <= 0) {
+                    cart = cart.filter(item => item.id !== productId);
+                }
+            }
+            renderCart();
+        }
+
+        /**
+         * Renderiza los items del carrito en el panel izquierdo
+         */
+        function renderCart() {
+            cartItemsContainer.innerHTML = '';
+
+            if (cart.length === 0) {
+                emptyCartMessage.classList.remove('hidden');
+            } else {
+                emptyCartMessage.classList.add('hidden');
+                cart.forEach(item => {
+                    const itemTotal = item.price * item.quantity;
+                    const cartItemHTML = `
+                        <div class="flex justify-between items-center mb-4 p-3 bg-gray-50 rounded-lg">
+                            <div>
+                                <h4 class="font-semibold text-gray-800 text-sm">${item.name}</h4>
+                                <p class="text-gray-500 text-xs">${formatCurrency(item.price)}</p>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <button onclick="updateQuantity(${item.id}, -1)" class="w-6 h-6 bg-gray-200 rounded-full text-md font-bold text-gray-700 hover:bg-gray-300">-</button>
+                                <span class="font-semibold w-5 text-center text-sm">${item.quantity}</span>
+                                <button onclick="updateQuantity(${item.id}, 1)" class="w-6 h-6 bg-gray-200 rounded-full text-md font-bold text-gray-700 hover:bg-gray-300">+</button>
+                            </div>
+                            <span class="font-semibold text-gray-900 text-sm w-16 text-right">${formatCurrency(itemTotal)}</span>
+                        </div>
+                    `;
+                    cartItemsContainer.innerHTML += cartItemHTML;
+                });
+            }
+            updateTotals();
+        }
+
+        /**
+         * Calcula y actualiza los totales (subtotal, iva, total)
+         */
+        function updateTotals() {
+            const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+            // const tax = subtotal * 0.16; // IVA Eliminado
+            const total = subtotal; // Total es igual al subtotal
+
+            subtotalEl.textContent = formatCurrency(subtotal);
+            // taxEl.textContent = formatCurrency(tax); // IVA Eliminado
+            totalEl.textContent = formatCurrency(total);
+            paymentModalTotal.textContent = formatCurrency(total); // Actualiza también el modal
+        }
+
+        // --- FUNCIONES DE NAVEGACIÓN DE MENÚ ---
+
+        /**
+         * Muestra la vista principal del POS (Solo Departamentos)
+         */
+        function showDepartmentView() {
+            // Ocultar breadcrumb de categoría específica
+            currentMenuDisplay.classList.add('hidden');
+            breadcrumbSeparator.classList.add('hidden');
+            // Asegurar que MWS esté oculto y el breadcrumb POS se vea
+            breadcrumbBar.classList.remove('hidden'); 
+
+            dynamicContentArea.innerHTML = ''; // Limpiar
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll grid grid-cols-4 gap-4'; // Grid para botones de depto (4 COLUMNAS)
+            
+            if (departments.length === 0) {
+                 dynamicContentArea.innerHTML = '<p class="text-gray-500 text-center py-10 col-span-full">No hay departamentos configurados. Ve a MWS > Editar Departamentos.</p>';
+                 return;
+            }
+
+            departments.forEach(dept => {
+                dynamicContentArea.innerHTML += `
+                    <button id="dept-btn-${dept.name}" onclick="showProductsForCategory('${dept.name}')" class="department-button">
+                        <div class="dept-icon">${renderIcon(dept.icon)}</div>
+                        <span class="dept-name">${dept.name}</span>
+                    </button>`;
+            });
+        }
+        
+        /**
+         * Muestra los productos de una categoría específica
+         */
+        function showProductsForCategory(category) {
+            // Actualizar breadcrumb
+            currentMenuDisplay.textContent = category;
+            currentMenuDisplay.classList.remove('hidden');
+            breadcrumbSeparator.classList.remove('hidden');
+
+            // Filtrar productos
+            let filtered = allProducts.filter(p => p.category === category);
+            
+            // Re-filtrar por búsqueda si hay
+            const searchTerm = globalSearchBar.value.toLowerCase();
+            if (searchTerm) {
+                filtered = filtered.filter(p => p.name.toLowerCase().includes(searchTerm) || (p.keywords && p.keywords.toLowerCase().includes(searchTerm)));
+            }
+            
+            renderProductsGrid(filtered); // Renderiza los productos en dynamicContentArea
+        }
+        
+        /**
+         * Función wrapper para volver a la vista de departamentos (usado por breadcrumb)
+         */
+         function showPOSTerminal() {
+              // Si estamos en MWS, ir a vista de departamentos
+              // Si ya estamos en POS (viendo productos), ir a vista de departamentos
+              showDepartmentView();
+         }
+
+
+        /**
+         * Inicia una nueva orden (limpia el UI y el estado)
+         */
+        function startNewOrder() {
+            cart = [];
+            renderCart(); // Limpia la lista de items y muestra el mensaje de "vacío"
+            
+            watermarkContainer.innerHTML = ''; // Quita la marca de agua
+            
+            // Restaura los botones
+            document.getElementById('pay-button').classList.remove('hidden');
+            const cancelBtn = document.getElementById('cancel-clear-button');
+            cancelBtn.textContent = 'Cancelar';
+            cancelBtn.classList.add('bg-red-100', 'text-red-700', 'hover:bg-red-200');
+            cancelBtn.classList.remove('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+            
+            // Restablecer cliente a Público General
+            currentClient = { id: 0, name: 'Público General' };
+            currentPatient = null;
+            currentClientNameEl.textContent = 'Público General';
+            orderNumberEl.textContent = generateOrderNumber(); // Generar nuevo número de orden
+        }
+        
+        /**
+         * Muestra el resultado de la transacción (Pagado / Cancelado)
+         */
+        function showTransactionResult(finalCart, finalTotal, status, method = '') {
+            // 1. Renderizar el carrito por última vez, pero deshabilitado
+            cartItemsContainer.innerHTML = '';
+            let subtotal = 0;
+            finalCart.forEach(item => {
+                const itemTotal = item.price * item.quantity;
+                subtotal += itemTotal;
+                const cartItemHTML = `
+                    <div class="flex justify-between items-center mb-4 p-3 bg-gray-50 rounded-lg cart-item-disabled">
+                        <div>
+                            <h4 class="font-semibold text-gray-800 text-sm">${item.name}</h4>
+                            <p class="text-gray-500 text-xs">${formatCurrency(item.price)}</p>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <span class="font-semibold w-5 text-center text-sm">${item.quantity}</span>
+                        </div>
+                        <span class="font-semibold text-gray-900 text-sm w-16 text-right">${formatCurrency(itemTotal)}</span>
+                    </div>
+                `;
+                cartItemsContainer.innerHTML += cartItemHTML;
+            });
+            // const tax = subtotal * 0.16; // IVA Eliminado
+            const total = subtotal; // Total es igual al subtotal
+            subtotalEl.textContent = formatCurrency(subtotal);
+            // taxEl.textContent = formatCurrency(tax); // IVA Eliminado
+            totalEl.textContent = formatCurrency(total);
+
+            // 2. Agregar marca de agua
+            if (status === 'paid') {
+                watermarkContainer.innerHTML = `<div class="watermark watermark-paid">PAGADO<br>(${method})</div>`;
+            } else {
+                watermarkContainer.innerHTML = `<div class="watermark watermark-cancelled">CANCELADO</div>`;
+            }
+
+            // 3. Actualizar botones
+            document.getElementById('pay-button').classList.add('hidden');
+            const cancelBtn = document.getElementById('cancel-clear-button');
+            cancelBtn.textContent = 'Nueva Orden';
+            cancelBtn.classList.remove('bg-red-100', 'text-red-700', 'hover:bg-red-200');
+            cancelBtn.classList.add('bg-gray-200', 'text-gray-700', 'hover:bg-gray-300');
+        }
+        
+        /**
+         * Decide si cancelar la orden actual o empezar una nueva
+         */
+        function clearOrCancelOrder() {
+            const hasWatermark = watermarkContainer.innerHTML !== '';
+
+            if (hasWatermark) {
+                // Estamos en modo "recibo", queremos una nueva orden
+                startNewOrder();
+            } else {
+                // Estamos en modo "carrito activo", queremos cancelar
+                if (cart.length === 0) return; // No hay nada que cancelar
+                
+                const finalCart = [...cart];
+                const subtotal = finalCart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+                const total = subtotal; // Total = Subtotal (sin IVA)
+
+                // Guardar la venta CANCELADA en el log
+                salesLog.push({ 
+                    id: orderNumberEl.textContent,
+                    items: [...cart], 
+                    total: total, 
+                    method: 'CANCELADO', // Nuevo estado
+                    client: currentClient.name,
+                    patient: currentPatient ? currentPatient.name : null,
+                    date: new Date().toISOString() 
+                });
+                saveDataToStorage('vetPOS_salesLog', salesLog);
+
+                showTransactionResult(finalCart, total, 'cancelled');
+                cart = []; // Limpiar el estado del carrito
+            }
+        }
+
+
+        /**
+         * Muestra el modal de pago
+         */
+        function showPaymentModal() {
+            if (cart.length > 0) {
+                paymentModal.classList.remove('hidden');
+            } else {
+                alert("Agrega productos a la orden antes de pagar.");
+            }
+        }
+
+        /**
+         * Procesa el pago según el método seleccionado
+         */
+        function processPayment(method) {
+            const total = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0); // Total = Subtotal (sin IVA)
+            
+            // Guardar la venta en el registro (log) y en localStorage
+            salesLog.push({ 
+                id: orderNumberEl.textContent,
+                items: [...cart], // Copiar el carrito actual
+                total: total, 
+                method: method, 
+                client: currentClient.name,
+                patient: currentPatient ? currentPatient.name : null,
+                date: new Date().toISOString() // Guardar en formato ISO para filtrar
+            });
+            saveDataToStorage('vetPOS_salesLog', salesLog); // Persistir el log
+
+            console.log(`Procesando pago de ${formatCurrency(total)} con ${method} para el cliente: ${currentClient.name}`);
+            
+            const finalCart = [...cart];
+            closePaymentModal();
+            showTransactionResult(finalCart, total, 'paid', method); // Mostrar recibo
+            cart = []; // Limpiar el estado del carrito
+        }
+
+        /**
+         * Cierra el modal de pago
+         */
+        function closePaymentModal() {
+            paymentModal.classList.add('hidden');
+        }
+
+        // --- NUEVAS FUNCIONES DE PROVEEDOR ---
+        function openProviderModal() {
+            // No se puede pagar a proveedor si la orden está pagada/cancelada
+            if (watermarkContainer.innerHTML !== '') return;
+            
+            // Limpiar campos
+            document.getElementById('provider-name').value = '';
+            document.getElementById('provider-amount').value = '';
+            document.getElementById('provider-concept').value = '';
+            
+            const providerModal = document.getElementById('provider-modal');
+            providerModal.classList.remove('hidden');
+        }
+
+        function closeProviderModal() {
+            const providerModal = document.getElementById('provider-modal');
+            providerModal.classList.add('hidden');
+        }
+
+        function processProviderPayout() {
+            const providerName = document.getElementById('provider-name').value;
+            const amount = parseFloat(document.getElementById('provider-amount').value);
+            const concept = document.getElementById('provider-concept').value;
+
+            if (!providerName || !amount || amount <= 0 || !concept) {
+                alert('Todos los campos son obligatorios y el monto debe ser mayor a cero.');
+                return;
+            }
+
+            // Guardar el pago como una transacción negativa
+            salesLog.push({ 
+                id: `PAGO-${Date.now()}`,
+                items: [{ name: `Pago a: ${providerName}`, concept: concept, quantity: 1, price: -amount }], // Almacenar info
+                total: -amount, // Un total NEGATIVO
+                method: 'GASTO PROVEEDOR', 
+                client: providerName,
+                patient: null,
+                date: new Date().toISOString()
+            });
+            saveDataToStorage('vetPOS_salesLog', salesLog);
+
+            alert(`Se ha registrado un retiro de ${formatCurrency(amount)} para ${providerName}.`);
+            closeProviderModal();
+        }
+        // --- FIN FUNCIONES PROVEEDOR ---
+
+        // --- FUNCIONES DE CLIENTES Y PACIENTES (Modal Flow) ---
+
+        /**
+         * Muestra la Vista 1 del modal: Lista de Clientes
+         */
+        function showClientView() {
+            clientView.classList.remove('hidden');
+            patientView.classList.add('hidden');
+        }
+
+        /**
+         * Abre el modal de selección/creación de cliente
+         */
+        function openClientModal() {
+            // No se puede cambiar de cliente si la orden está pagada/cancelada
+            if (watermarkContainer.innerHTML !== '') return; 
+
+            renderClientList();
+            showClientView(); // Asegurarse de mostrar la vista correcta
+            clientModal.classList.remove('hidden');
+        }
+
+        /**
+         * Cierra el modal de cliente y resetea sus vistas
+         */
+        function closeClientModal() {
+            clientModal.classList.add('hidden');
+            newClientNameInput.value = '';
+            newClientPhoneInput.value = '';
+            newClientAddressInput.value = '';
+            clientSearchInput.value = ''; // Limpiar búsqueda
+        }
+
+        /**
+         * Renderiza la lista de clientes en el modal
+         */
+        function renderClientList(searchTerm = '') {
+            clientList.innerHTML = '';
+            const filteredClients = clients.filter(c =>
+                c.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                c.phone.includes(searchTerm)
+            );
+
+            if (filteredClients.length === 0) {
+                clientList.innerHTML = `<li class="p-4 text-gray-500 text-center">No se encontraron clientes.</li>`;
+            }
+
+            filteredClients.forEach(client => {
+                const clientItem = `
+                    <li onclick="selectClient(${client.id})"
+                        class="p-4 border-b border-gray-100 cursor-pointer hover:bg-blue-50 transition-all ${currentClient.id === client.id ? 'bg-blue-100 font-semibold' : ''}">
+                        <span class="text-gray-800">${client.name}</span>
+                        <span class="text-gray-500 text-sm ml-2">${client.phone}</span>
+                    </li>
+                `;
+                clientList.innerHTML += clientItem;
+            });
+        }
+        
+        /**
+         * Al seleccionar un cliente, muestra la Vista 2: Lista de Pacientes
+         */
+        function selectClient(clientId) {
+            const selected = clients.find(c => c.id === clientId);
+            if (selected) {
+                currentClient = selected;
+                
+                // Poblar y mostrar la vista de pacientes
+                patientViewClientName.textContent = selected.name;
+                const clientPatients = patients.filter(p => p.clientId === clientId);
+                patientListUl.innerHTML = '';
+                
+                if (clientPatients.length === 0) {
+                    patientListUl.innerHTML = `<li class="p-4 text-gray-500 text-center">No hay pacientes para este cliente.</li>`;
+                } else {
+                    clientPatients.forEach(p => {
+                        patientListUl.innerHTML += `
+                            <li onclick="selectPatient(${p.id})" class="p-4 border-b border-gray-100 cursor-pointer hover:bg-blue-50 transition-all">
+                                <span class="text-gray-800 font-semibold">${p.name}</span>
+                                <span class="text-gray-500 text-sm ml-2">(${p.species} - ${p.breed})</span>
+                            </li>
+                        `;
+                    });
+                }
+                
+                clientView.classList.add('hidden');
+                patientView.classList.remove('hidden');
+            }
+        }
+        
+        /**
+         * Selecciona un paciente, actualiza el header y cierra el modal
+         */
+        function selectPatient(patientId) {
+            currentPatient = patients.find(p => p.id === patientId);
+            if (currentPatient) {
+                currentClientNameEl.textContent = `${currentClient.name} (Paciente: ${currentPatient.name})`;
+            }
+            closeClientModal();
+        }
+        
+        /**
+         * Selecciona solo al cliente (sin paciente), actualiza el header y cierra el modal
+         */
+        function selectClientOnly() {
+            currentPatient = null; // Asegurarse de que no haya paciente seleccionado
+            currentClientNameEl.textContent = currentClient.name;
+            closeClientModal();
+        }
+
+        /**
+         * Crea un nuevo cliente y lo selecciona (llevando a la vista de pacientes)
+         */
+        function createNewClient() {
+            const name = newClientNameInput.value.trim();
+            const phone = newClientPhoneInput.value.trim();
+            const address = newClientAddressInput.value.trim();
+
+            if (!name || !phone) {
+                alert('El nombre y el teléfono del cliente son obligatorios.');
+                return;
+            }
+
+            const newClient = {
+                id: nextClientId++,
+                name: name,
+                phone: phone,
+                address: address
+            };
+            clients.push(newClient);
+            saveDataToStorage('vetPOS_clients', clients); // Guardar en localStorage
+            
+            // Ahora selecciona al cliente recién creado para ir a la vista de pacientes
+            selectClient(newClient.id);
+        }
+
+        /**
+         * Cierra el modal de cliente y abre el MWS en la sección de "Añadir Paciente"
+         */
+        function addNewPatientForClient() {
+            const clientId = currentClient.id;
+            closeClientModal(); // Cerrar el modal de selección
+            showPatientForm(null, clientId); // Abrir el formulario de MWS para crear paciente
+        }
+
+
+        // --- NUEVAS FUNCIONES DE HERRAMIENTAS (MWS) ---
+
+        /**
+         * Muestra el menú principal de Manager Work Station
+         */
+        function showMWS() {
+            // Ocultar la vista normal del POS (breadcrumb)
+            // departmentContainer.classList.add('hidden'); // No se usa
+            breadcrumbBar.classList.remove('hidden'); // Asegurar que se vea el breadcrumb MWS
+            
+            // Actualizar Breadcrumbs
+            currentMenuDisplay.classList.remove('hidden');
+            breadcrumbSeparator.classList.remove('hidden');
+            currentMenuDisplay.textContent = 'Manager Work Station';
+
+            dynamicContentArea.innerHTML = '';
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6';
+
+            const menuItems = mwsMenuStructure['MWS_Main'];
+            menuItems.forEach(item => {
+                const argsString = item.actionArgs.map(arg => typeof arg === 'string' ? `'${arg}'` : arg).join(',');
+                const menuItemHTML = `
+                    <div onclick="${item.actionName}(${argsString})" class="mws-menu-button">
+                        <img src="${item.img}" alt="${item.name}">
+                        <span>${item.name}</span>
+                    </div>
+                `;
+                dynamicContentArea.innerHTML += menuItemHTML;
+            });
+        }
+
+        /**
+         * Muestra la pantalla de gestión de productos (Departamentos o Productos)
+         */
+        function showProductManagement() {
+            currentMenuDisplay.textContent = 'MWS / Productos';
+            dynamicContentArea.innerHTML = '';
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-6';
+            
+            const menuItems = mwsMenuStructure['MWS_Products'];
+            menuItems.forEach(item => {
+                const argsString = item.actionArgs.map(arg => typeof arg === 'string' ? `'${arg}'` : arg).join(',');
+                dynamicContentArea.innerHTML += `
+                    <div onclick="${item.actionName}(${argsString})" class="mws-menu-button">
+                        <img src="${item.img}" alt="${item.name}">
+                        <span>${item.name}</span>
+                    </div>
+                `;
+            });
+        }
+
+        /**
+         * Muestra el editor de lista de productos
+         */
+        function showProductEditor() {
+            currentMenuDisplay.textContent = 'MWS / Productos / Editar';
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll p-6 bg-white rounded-lg shadow-inner';
+            
+            // Usar clases de tabla moderna
+            let tableHTML = `<div class="mws-modern-table-container"><table class="mws-modern-table"><thead><tr><th>ID</th><th>Nombre</th><th>Precio</th><th>Categoría</th><th></th></tr></thead><tbody>`;
+            allProducts.sort((a, b) => a.name.localeCompare(b.name)).forEach(p => { // Ordenar alfabéticamente
+                tableHTML += `
+                    <tr>
+                        <td>${p.id}</td>
+                        <td>${p.name}</td>
+                        <td>${formatCurrency(p.price)}</td>
+                        <td>${p.category}</td>
+                        <td><button class="mws-button" onclick="showProductForm(${p.id})">Editar</button></td>
+                    </tr>
+                `;
+            });
+             tableHTML += `</tbody></table></div>`;
+
+            dynamicContentArea.innerHTML = `
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Gestionar Productos</h2>
+                    <button class="mws-button py-2" onclick="showProductForm(null)">
+                        Crear Nuevo Producto
+                    </button>
+                </div>
+                <div class="max-h-[70vh] overflow-y-auto">
+                    ${tableHTML}
+                </div>
+            `;
+        }
+
+        /**
+         * Muestra el formulario para crear o editar un producto
+         */
+        function showProductForm(productId) {
+            const isEditing = productId !== null;
+            const product = isEditing ? allProducts.find(p => p.id === productId) : {};
+            
+            // Generar lista de <option> para departamentos
+            let deptOptions = departments.map(d => `<option value="${d.name}" ${product.category === d.name ? 'selected' : ''}>${d.name}</option>`).join('');
+
+            currentMenuDisplay.textContent = `MWS / Productos / ${isEditing ? 'Editar' : 'Crear'}`;
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll p-6 bg-white rounded-lg shadow-inner';
+
+            dynamicContentArea.innerHTML = `
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">${isEditing ? 'Editar Producto' : 'Crear Nuevo Producto'}</h2>
+                <form id="product-form" class="space-y-4 max-w-lg">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nombre Producto</label>
+                        <input type="text" id="prod-name" value="${product.name || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    </div>
+                     <div>
+                        <label class="block text-sm font-medium text-gray-700">Precio</label>
+                        <input type="number" step="0.01" id="prod-price" value="${product.price || 0}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" required>
+                    </div>
+                     <div>
+                        <label class="block text-sm font-medium text-gray-700">Categoría (Departamento)</label>
+                        <select id="prod-category" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                            <option value="">Seleccione un departamento...</option>
+                            ${deptOptions}
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">Para agregar un nuevo departamento, ve a "Editar Departamentos" en el MWS.</p>
+                    </div>
+                     <div>
+                        <label class="block text-sm font-medium text-gray-700">Subcategoría (Especie)</label>
+                        <input type="text" id="prod-subcategory" value="${product.subcategory || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500" placeholder="Ej: Perro, Gato, General">
+                    </div>
+                     <div>
+                        <label class="block text-sm font-medium text-gray-700">URL de Imagen</label>
+                        <input type="text" id="prod-img" value="${product.img || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    <div class="flex space-x-4">
+                        <button type="button" onclick="saveProduct(${productId})" class="w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700">Guardar Cambios</button>
+                        <button type="button" onclick="showProductEditor()" class="w-full bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300">Cancelar</button>
+                    </div>
+                </form>
+            `;
+        }
+
+        function saveProduct(productId) {
+            const isEditing = productId !== null;
+            const product = isEditing ? allProducts.find(p => p.id === productId) : { id: Date.now() }; // Nuevo ID simple
+
+            product.name = document.getElementById('prod-name').value;
+            product.price = parseFloat(document.getElementById('prod-price').value);
+            product.category = document.getElementById('prod-category').value.trim();
+            product.subcategory = document.getElementById('prod-subcategory').value.trim();
+            product.img = document.getElementById('prod-img').value || 'https://placehold.co/150x150/E2E8F0/94A3B8?text=No+Imagen';
+
+            if (!product.name || isNaN(product.price) || !product.category) { // Añadida validación de precio
+                alert('Nombre, Precio válido y Categoría son obligatorios.');
+                return;
+            }
+
+            if (!isEditing) {
+                allProducts.push(product);
+            }
+            
+            saveDataToStorage('vetPOS_products', allProducts);
+            alert('Producto guardado exitosamente.');
+            showProductEditor();
+        }
+
+        /**
+         * Muestra la gestión de Clientes y Pacientes
+         */
+        function showClientManagement() {
+            currentMenuDisplay.textContent = 'MWS / Clientes';
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll p-6 bg-white rounded-lg shadow-inner';
+            
+            dynamicContentArea.innerHTML = `
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">Gestionar Clientes y Pacientes</h2>
+                    <button class="mws-button py-2" onclick="showClientForm(null)">
+                        Crear Nuevo Cliente
+                    </button>
+                </div>
+                <div class="mb-4">
+                    <input type="text" id="mws-client-filter" oninput="renderMWSClientList()" placeholder="Filtrar por nombre, teléfono o dirección..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="max-h-[70vh] overflow-y-auto mws-modern-table-container">
+                    <table class="mws-modern-table">
+                        <thead><tr><th>Nombre</th><th>Teléfono</th><th>Dirección</th><th></th></tr></thead>
+                        <tbody id="mws-client-list-body"></tbody>
+                    </table>
+                </div>
+            `;
+            renderMWSClientList(); // Renderizar la lista inicial
+        }
+
+        function renderMWSClientList() {
+            const filterInput = document.getElementById('mws-client-filter');
+            if (!filterInput) return; // Salir si el input no existe (estamos en otra pantalla)
+
+            const filter = filterInput.value.toLowerCase();
+            const listBody = document.getElementById('mws-client-list-body');
+            listBody.innerHTML = '';
+
+            const filteredClients = clients.filter(c => 
+                c.name.toLowerCase().includes(filter) || 
+                c.phone.toLowerCase().includes(filter) ||
+                (c.address && c.address.toLowerCase().includes(filter))
+            );
+
+            filteredClients.forEach(c => {
+                listBody.innerHTML += `
+                    <tr>
+                        <td>${c.name}</td>
+                        <td>${c.phone}</td>
+                        <td>${c.address || 'N/A'}</td>
+                        <td>
+                            <button class="mws-button" onclick="showClientForm(${c.id})">Editar</button>
+                            <button class="mws-button" onclick="showPatientList(${c.id})">Pacientes</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+        
+        function showClientForm(clientId) {
+            const isEditing = clientId !== null;
+            const client = isEditing ? clients.find(c => c.id === clientId) : {};
+            
+            currentMenuDisplay.textContent = `MWS / Clientes / ${isEditing ? 'Editar' : 'Crear'}`;
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll p-6 bg-white rounded-lg shadow-inner';
+
+            dynamicContentArea.innerHTML = `
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">${isEditing ? 'Editar Cliente' : 'Crear Nuevo Cliente'}</h2>
+                <form id="client-form" class="space-y-4 max-w-lg">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nombre Completo</label>
+                        <input type="text" id="client-name" value="${client.name || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required>
+                    </div>
+                     <div>
+                        <label class="block text-sm font-medium text-gray-700">Teléfono</label>
+                        <input type="tel" id="client-phone" value="${client.phone || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required>
+                    </div>
+                     <div>
+                        <label class="block text-sm font-medium text-gray-700">Dirección</label>
+                        <input type="text" id="client-address" value="${client.address || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm">
+                    </div>
+                    <div class="flex space-x-4">
+                        <button type="button" onclick="saveClient(${clientId})" class="w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700">Guardar Cliente</button>
+                        <button type="button" onclick="showClientManagement()" class="w-full bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300">Cancelar</button>
+                    </div>
+                </form>
+            `;
+        }
+
+        function saveClient(clientId) {
+            const isEditing = clientId !== null;
+            // Asegurarse de que el ID sea numérico si se edita
+            const currentClientId = isEditing ? parseInt(clientId) : nextClientId++; 
+            const client = isEditing ? clients.find(c => c.id === currentClientId) : { id: currentClientId };
+
+            if (!client) {
+                 console.error("Client not found for editing:", clientId);
+                 alert("Error al encontrar el cliente para editar.");
+                 return;
+            }
+
+            client.name = document.getElementById('client-name').value;
+            client.phone = document.getElementById('client-phone').value;
+            client.address = document.getElementById('client-address').value;
+            
+            if (!client.name || !client.phone) {
+                alert('Nombre y Teléfono son obligatorios.');
+                 if (!isEditing) nextClientId--; // Revertir el incremento si falla la creación
+                return;
+            }
+
+            if (!isEditing) {
+                clients.push(client);
+            }
+            
+            saveDataToStorage('vetPOS_clients', clients);
+            alert('Cliente guardado exitosamente.');
+            showClientManagement();
+        }
+
+        /**
+         * Muestra la lista de pacientes de un cliente
+         */
+        function showPatientList(clientId) {
+            const client = clients.find(c => c.id === clientId);
+            if (!client) {
+                 alert("Cliente no encontrado.");
+                 showClientManagement(); // Volver a la lista de clientes
+                 return;
+            }
+            const clientPatients = patients.filter(p => p.clientId === clientId);
+            
+            currentMenuDisplay.textContent = `MWS / Clientes / Pacientes de ${client.name}`;
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll p-6 bg-white rounded-lg shadow-inner';
+            
+             let tableHTML = `<div class="mws-modern-table-container"><table class="mws-modern-table"><thead><tr><th>Nombre</th><th>Especie</th><th>Raza</th><th>Edad</th><th></th></tr></thead><tbody>`;
+            if (clientPatients.length > 0) {
+                 clientPatients.forEach(p => {
+                    tableHTML += `
+                        <tr>
+                            <td>${p.name}</td>
+                            <td>${p.species}</td>
+                            <td>${p.breed || 'N/A'}</td>
+                            <td>${p.age || 'N/A'}</td>
+                            <td>
+                                <button class="mws-button" onclick="showPatientForm(${p.id}, ${clientId})">Editar</button>
+                                <button class="mws-button" onclick="showClinicalHistory(${p.id})">Historial</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            } else {
+                 tableHTML += '<tr><td colspan="5" class="text-center p-4">Este cliente no tiene pacientes registrados.</td></tr>';
+            }
+             tableHTML += `</tbody></table></div>`;
+
+            dynamicContentArea.innerHTML = `
+                <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Pacientes de: ${client.name}</h2>
+                        <button onclick="showClientManagement()" class="text-sm text-blue-600 hover:underline">&larr; Volver a Clientes</button>
+                    </div>
+                    <button class="mws-button py-2" onclick="showPatientForm(null, ${clientId})">
+                        Añadir Paciente
+                    </button>
+                </div>
+                <div class="max-h-[70vh] overflow-y-auto">
+                    ${tableHTML}
+                </div>
+            `;
+        }
+        
+        function showPatientForm(patientId, clientId) {
+            const isEditing = patientId !== null;
+            const patient = isEditing ? patients.find(p => p.id === patientId) : {};
+            const client = clients.find(c => c.id === clientId);
+
+            currentMenuDisplay.textContent = `MWS / Clientes / ${isEditing ? 'Editar' : 'Crear'} Paciente`;
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll p-6 bg-white rounded-lg shadow-inner';
+            
+            dynamicContentArea.innerHTML = `
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">${isEditing ? 'Editar Paciente' : 'Nuevo Paciente'} para ${client.name}</h2>
+                <form id="patient-form" class="space-y-4 max-w-lg">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nombre Paciente</label>
+                        <input type="text" id="patient-name" value="${patient.name || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Especie</label>
+                        <input type="text" id="patient-species" value="${patient.species || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" placeholder="Ej: Perro, Gato" required>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Raza</label>
+                        <input type="text" id="patient-breed" value="${patient.breed || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" placeholder="Ej: Labrador, Siames">
+                    </div>
+                     <div>
+                        <label class="block text-sm font-medium text-gray-700">Edad</label>
+                        <input type="number" id="patient-age" value="${patient.age || 0}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm">
+                    </div>
+                    <div class="flex space-x-4">
+                        <button type="button" onclick="savePatient(${patientId}, ${clientId})" class="w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700">Guardar Paciente</button>
+                        <button type="button" onclick="showPatientList(${clientId})" class="w-full bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300">Cancelar</button>
+                    </div>
+                </form>
+            `;
+        }
+
+        function savePatient(patientId, clientId) {
+            const isEditing = patientId !== null;
+            const currentPatientId = isEditing ? parseInt(patientId) : Date.now();
+            const patient = isEditing ? patients.find(p => p.id === currentPatientId) : { id: currentPatientId, clientId: clientId, history: [] };
+             if (!patient) {
+                 console.error("Patient not found for editing:", patientId);
+                 alert("Error al encontrar el paciente para editar.");
+                 return;
+            }
+
+            patient.name = document.getElementById('patient-name').value;
+            patient.species = document.getElementById('patient-species').value;
+            patient.breed = document.getElementById('patient-breed').value;
+            patient.age = parseInt(document.getElementById('patient-age').value) || 0; // Default to 0 if NaN
+
+            if (!patient.name || !patient.species) {
+                alert('Nombre y Especie son obligatorios.');
+                return;
+            }
+
+            if (!isEditing) {
+                patients.push(patient);
+            }
+            
+            saveDataToStorage('vetPOS_patients', patients);
+            alert('Paciente guardado exitosamente.');
+            showPatientList(clientId);
+        }
+
+        function showClinicalHistory(patientId) {
+            const patient = patients.find(p => p.id === patientId);
+             if (!patient) {
+                 alert("Paciente no encontrado.");
+                 // Idealmente volver a la lista de pacientes del cliente correcto, pero necesitamos el clientId
+                 showClientManagement(); 
+                 return;
+            }
+            currentMenuDisplay.textContent = `MWS / Clientes / Historial de ${patient.name}`;
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll p-6 bg-white rounded-lg shadow-inner';
+            
+            let historyHTML = '';
+            // Ordenar historial por fecha descendente
+             patient.history.sort((a,b) => new Date(b.date) - new Date(a.date)).forEach(entry => {
+                historyHTML += `
+                    <div class="history-entry-card">
+                        <p>${new Date(entry.date).toLocaleDateString('es-MX', {day: '2-digit', month: 'long', year: 'numeric'})}</p>
+                        <p>${entry.notes}</p>
+                    </div>
+                `;
+            });
+
+
+            dynamicContentArea.innerHTML = `
+                 <div class="flex justify-between items-center mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">Historial Clínico de: ${patient.name}</h2>
+                        <button onclick="showPatientList(${patient.clientId})" class="text-sm text-blue-600 hover:underline">&larr; Volver a Pacientes</button>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-lg font-semibold mb-3">Agregar Nueva Entrada</h3>
+                        <textarea id="history-notes" rows="5" class="w-full p-2 border border-gray-300 rounded-md focus:ring-blue-500 focus:border-blue-500" placeholder="Escribir notas de la consulta..."></textarea>
+                        <button onclick="saveHistoryEntry(${patientId})" class="mt-2 w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700">Guardar Entrada</button>
+                    </div>
+                    <div class="max-h-[60vh] overflow-y-auto space-y-3 pr-2">
+                        <h3 class="text-lg font-semibold mb-3">Entradas Anteriores</h3>
+                        ${historyHTML || '<p class="text-gray-500 p-4">No hay entradas en el historial.</p>'}
+                    </div>
+                </div>
+            `;
+        }
+
+        function saveHistoryEntry(patientId) {
+            const patient = patients.find(p => p.id === patientId);
+             if (!patient) {
+                 alert("Paciente no encontrado.");
+                 return;
+            }
+            const notes = document.getElementById('history-notes').value.trim(); // .trim() para evitar notas vacías
+            if (!notes) {
+                alert('Las notas no pueden estar vacías.');
+                return;
+            }
+            // Asegurarse de que history exista
+            if (!Array.isArray(patient.history)) {
+                 patient.history = [];
+            }
+            patient.history.push({
+                date: new Date().toISOString(),
+                notes: notes
+            });
+            saveDataToStorage('vetPOS_patients', patients);
+            alert('Entrada guardada en el historial.');
+            showClinicalHistory(patientId); // Recargar la vista
+        }
+
+
+        /**
+         * Muestra la pantalla de Reporte de Ventas con calendario
+         */
+        function showSalesReport() {
+            currentMenuDisplay.textContent = 'MWS / Recibos y Reportes'; // TÍTULO ACTUALIZADO
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll p-6 bg-white rounded-lg shadow-inner';
+
+            const today = new Date().toISOString().split('T')[0];
+
+            dynamicContentArea.innerHTML = `
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Recibos y Reporte de Ventas</h2>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700">Seleccionar Fecha</label>
+                    <input type="date" id="report-date-picker" value="${today}" onchange="renderSalesReport()" class="mt-1 block w-full max-w-xs px-3 py-2 border border-gray-300 rounded-md shadow-sm">
+                </div>
+                <div id="sales-report-content" class="max-h-[70vh] overflow-y-auto">
+                    <!-- El reporte se renderizará aquí -->
+                </div>
+            `;
+            renderSalesReport(); // Renderizar el reporte para el día de hoy
+        }
+
+        function renderSalesReport() {
+            const reportContent = document.getElementById('sales-report-content');
+            const datePicker = document.getElementById('report-date-picker');
+            
+            if (!reportContent || !datePicker) return; 
+            
+            const selectedDate = datePicker.value; // Formato "YYYY-MM-DD"
+            
+            const salesForDay = salesLog.filter(sale => {
+                const saleDate = new Date(sale.date).toISOString().split('T')[0];
+                return saleDate === selectedDate;
+            });
+
+            let totalVendido = 0;
+            let ventasEfectivo = 0;
+            let ventasTarjeta = 0;
+            let detallesVentas = '';
+            let transaccionesExitosas = 0;
+            let transaccionesCanceladas = 0;
+            let transaccionesGasto = 0; // NUEVO
+
+            // Ordenar por fecha para verlos cronológicamente
+            salesForDay.sort((a, b) => new Date(a.date) - new Date(b.date));
+
+            salesForDay.forEach(venta => {
+                let methodClass = '';
+                let rowClass = 'cursor-pointer hover:bg-gray-50'; // Clase para hacer clickeable
+                
+                if (venta.method === 'CANCELADO') {
+                    methodClass = 'text-red-500 font-semibold';
+                    transaccionesCanceladas++;
+                } else if (venta.method === 'GASTO PROVEEDOR') {
+                    methodClass = 'text-yellow-600 font-semibold';
+                    totalVendido += venta.total; // Esto es negativo, así que resta
+                    transaccionesGasto++; // Contar gastos
+                } else {
+                    totalVendido += venta.total;
+                    transaccionesExitosas++;
+                    if (venta.method === 'Efectivo') ventasEfectivo += venta.total;
+                    if (venta.method === 'Tarjeta') ventasTarjeta += venta.total;
+                }
+                
+                // Usamos comillas simples para el ID dentro del onclick
+                 // Convertir ID a string explícitamente para evitar problemas con IDs numéricos largos
+                 const saleIdString = String(venta.id); 
+                detallesVentas += `
+                    <tr class="${rowClass} border-b" onclick="showReceiptDetails('${saleIdString}')">
+                        <td class="py-2 px-4">${new Date(venta.date).toLocaleTimeString('es-MX')}</td>
+                        <td class="py-2 px-4">${venta.id}</td>
+                        <td class="py-2 px-4">${venta.client}</td>
+                        <td class="py-2 px-4 ${methodClass}">${venta.method}</td>
+                        <td class="py-2 px-4 text-right ${methodClass}">${formatCurrency(venta.total)}</td>
+                    </tr>
+                `;
+            });
+
+            reportContent.innerHTML = `
+                <div class="space-y-4 mt-6">
+                    <div class="p-4 bg-gray-100 rounded-lg shadow-sm">
+                        <h3 class="font-bold text-lg text-blue-700">Resumen del Día (${selectedDate})</h3>
+                        <p class="text-gray-800">Total Vendido (Neto): <span class="font-bold text-2xl">${formatCurrency(totalVendido)}</span></p>
+                        <p class="text-gray-600">Ventas en Efectivo: <span class="font-bold">${formatCurrency(ventasEfectivo)}</span></p>
+                        <p class="text-gray-600">Ventas con Tarjeta: <span class="font-bold">${formatCurrency(ventasTarjeta)}</span></p>
+                        <p class="text-gray-600">Transacciones Exitosas: <span class="font-bold">${transaccionesExitosas}</span></p>
+                        <p class="text-gray-600">Gastos Proveedor: <span class="font-bold text-yellow-700">${transaccionesGasto}</span></p>
+                        <p class="text-gray-600">Transacciones Canceladas: <span class="font-bold text-red-600">${transaccionesCanceladas}</span></p>
+                    </div>
+                     <div class="p-4 bg-gray-100 rounded-lg shadow-sm">
+                        <h3 class="font-bold text-lg text-blue-700">Detalle de Recibos (Clic para ver detalles)</h3>
+                        <div class="max-h-60 overflow-y-auto border rounded-lg bg-white shadow-inner mws-modern-table-container">
+                            <table class="w-full text-left text-sm mws-modern-table">
+                                <thead class="sticky top-0 bg-gray-200 z-10">
+                                    <tr>
+                                        <th class="py-2 px-4">Hora</th>
+                                        <th class="py-2 px-4">Orden #</th>
+                                        <th class="py-2 px-4">Cliente</th>
+                                        <th class="py-2 px-4">Método</th>
+                                        <th class="py-2 px-4 text-right">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${detallesVentas || `<tr><td colspan="5" class="text-center p-4">No hay recibos para este día.</td></tr>`}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // --- NUEVAS FUNCIONES PARA VISTA DE RECIBO ---
+        function showReceiptDetails(transactionId) {
+            // Convertir ambos a string para comparación segura
+            const transaction = salesLog.find(sale => String(sale.id) === String(transactionId)); 
+            if (!transaction) {
+                console.error("Transacción no encontrada con ID:", transactionId, salesLog);
+                alert("Transacción no encontrada.");
+                return;
+            }
+            
+            let itemsHTML = '';
+            let subtotal = 0;
+             // Asegurarse de que items exista y sea un array
+             if (Array.isArray(transaction.items)) {
+                transaction.items.forEach(item => {
+                    const itemTotal = (item.price || 0) * (item.quantity || 1); // Manejar undefined
+                    subtotal += itemTotal; // Sumamos aquí (será negativo para gastos)
+                    itemsHTML += `
+                        <div class="receipt-item">
+                            <span>${item.quantity || 1} x ${item.name} ${item.concept ? '(' + item.concept + ')' : ''}</span>
+                            <span>${formatCurrency(item.price || 0)}</span>
+                            <span>${formatCurrency(itemTotal)}</span>
+                        </div>
+                    `;
+                });
+             } else {
+                 itemsHTML = '<div class="receipt-item"><span>Error: No se encontraron items</span><span></span></div>';
+             }
+
+
+            // Si es un gasto, el subtotal y total serán negativos. El formato ya lo maneja.
+            // Si es venta, calculamos el total (sin IVA)
+            const total = (transaction.method === 'GASTO PROVEEDOR') ? transaction.total : subtotal; 
+            
+            let methodText = transaction.method;
+            let methodClass = '';
+            if (transaction.method === 'CANCELADO') { methodClass = 'text-red-600 font-bold'; }
+            if (transaction.method === 'GASTO PROVEEDOR') { methodClass = 'text-yellow-600 font-bold'; }
+            
+             // Convertir IDs a string para el onclick
+             const safeTransactionId = String(transaction.id);
+
+            const receiptContent = `
+                <div class="receipt-header">
+                    <h3 class="font-bold text-lg">Veterinaria VetPOS</h3>
+                    <p class="text-xs">Juárez, Nuevo León</p> <!-- Ejemplo -->
+                    <p class="text-xs">${new Date(transaction.date).toLocaleString('es-MX')}</p>
+                    <p class="text-xs font-semibold">Orden: ${transaction.id}</p>
+                </div>
+                <div class="receipt-divider"></div>
+                <p class="text-xs mb-2">Cliente: ${transaction.client || 'N/A'}</p>
+                ${transaction.patient ? `<p class="text-xs mb-2">Paciente: ${transaction.patient}</p>` : ''}
+                <div class="receipt-divider"></div>
+                ${itemsHTML}
+                <div class="receipt-divider"></div>
+                <div class="receipt-total">
+                    <span>TOTAL:</span>
+                    <span class="${methodClass}">${formatCurrency(total)}</span>
+                </div>
+                <p class="text-xs mt-2 ${methodClass}">Método: ${methodText}</p>
+                <div class="receipt-divider"></div>
+                <div class="receipt-footer text-xs">¡Gracias por su visita!</div>
+                
+                <!-- Botones de Acción -->
+                <div class="mt-6 flex flex-col space-y-2">
+                    ${(transaction.method !== 'CANCELADO' && transaction.method !== 'GASTO PROVEEDOR') ? `
+                        <button onclick="showModifyPaymentModal('${safeTransactionId}')" class="mws-button py-2 w-full text-sm">Modificar Pago</button>
+                    ` : ''}
+                    <button onclick="deleteTransaction('${safeTransactionId}')" class="mws-button-red py-2 w-full text-sm">Eliminar Transacción</button>
+                    <button onclick="closeReceiptModal()" class="bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300 transition-all text-sm mt-4">Cerrar Vista</button>
+                </div>
+            `;
+            
+            receiptModal.querySelector('.receipt-modal-content').innerHTML = receiptContent;
+            receiptModal.classList.remove('hidden');
+        }
+
+        function closeReceiptModal() {
+            receiptModal.classList.add('hidden');
+            renderSalesReport(); // Refrescar la lista principal por si hubo cambios
+        }
+        
+        function deleteTransaction(transactionId) {
+             // Comparar como strings
+            const idToDelete = String(transactionId); 
+            if (confirm(`¿Estás seguro de que quieres eliminar la transacción ${idToDelete}? Esta acción no se puede deshacer.`)) {
+                const index = salesLog.findIndex(sale => String(sale.id) === idToDelete);
+                if (index > -1) {
+                    salesLog.splice(index, 1);
+                    saveDataToStorage('vetPOS_salesLog', salesLog);
+                    alert('Transacción eliminada.');
+                    closeReceiptModal(); // Cierra el recibo y refresca la lista principal
+                } else {
+                     console.error("Transaction not found for deletion:", idToDelete, salesLog);
+                    alert('Error: No se encontró la transacción.');
+                }
+            }
+        }
+        
+        function showModifyPaymentModal(transactionId) {
+             // Crear un pequeño modal temporal o usar un prompt
+             const newMethod = prompt(`Transacción: ${transactionId}\nSelecciona el nuevo método de pago:\n1. Efectivo\n2. Tarjeta`, '');
+             if (newMethod === '1' || newMethod?.toLowerCase() === 'efectivo') {
+                 modifyPaymentMethod(transactionId, 'Efectivo');
+             } else if (newMethod === '2' || newMethod?.toLowerCase() === 'tarjeta') {
+                  modifyPaymentMethod(transactionId, 'Tarjeta');
+             } else if (newMethod !== null) { // Si no presionó cancelar
+                 alert('Opción inválida.');
+             }
+        }
+        
+        function modifyPaymentMethod(transactionId, newMethod) {
+             // Comparar como strings
+             const idToModify = String(transactionId);
+            const transaction = salesLog.find(sale => String(sale.id) === idToModify);
+            if (transaction && transaction.method !== 'CANCELADO' && transaction.method !== 'GASTO PROVEEDOR') {
+                transaction.method = newMethod;
+                saveDataToStorage('vetPOS_salesLog', salesLog);
+                alert('Método de pago actualizado.');
+                // Re-renderizar el detalle del recibo actual
+                showReceiptDetails(transactionId);
+            } else {
+                 console.error("Cannot modify payment method for transaction:", transactionId, transaction);
+                alert('No se puede modificar el método de pago de esta transacción.');
+            }
+        }
+
+
+        /**
+         * Muestra la pantalla de Cierre de Caja
+         */
+        function showCierreDeCaja() {
+            currentMenuDisplay.textContent = 'Cierre de Caja';
+            // departmentContainer.classList.add('hidden'); // No se usa
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll p-6 bg-white rounded-lg shadow-inner';
+            
+            const today = new Date().toISOString().split('T')[0];
+            const salesForToday = salesLog.filter(sale => sale.date.startsWith(today) && sale.method !== 'CANCELADO');
+            const totalHoy = salesForToday.reduce((acc, v) => acc + v.total, 0);
+
+            dynamicContentArea.innerHTML = `
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Cierre de Caja</h2>
+                <p class="text-gray-600 mb-8">
+                    Esta pantalla genera un reporte de todas las ventas exitosas del día de hoy (${today}). 
+                    El historial de ventas persistirá.
+                </p>
+                <div class="p-4 bg-gray-100 rounded-lg mb-6 text-center">
+                     <p class="text-gray-800">Total Vendido Hoy (Neto): <span class="font-bold text-2xl">${formatCurrency(totalHoy)}</span></p>
+                     <p class="text-gray-600">Transacciones Exitosas Hoy: <span class="font-bold">${salesForToday.length}</span></p>
+                </div>
+                <div class="text-center">
+                    <button onclick="runCierreDeCaja()" class="w-full max-w-sm bg-blue-600 text-white font-semibold py-3 rounded-lg hover:bg-blue-700 transition-all text-lg">
+                        Generar Reporte Completo del Día
+                    </button>
+                </div>
+            `;
+        }
+
+        /**
+         * Corre el proceso de cierre y muestra el reporte
+         */
+        function runCierreDeCaja() {
+            const today = new Date().toISOString().split('T')[0];
+            const salesForDay = salesLog.filter(sale => sale.date.startsWith(today)); // Todas las transacciones
+            
+            let totalVendido = 0;
+            // let totalIVA = 0; // IVA Eliminado
+            let totalItems = 0;
+            let ventasEfectivo = 0;
+            let ventasTarjeta = 0;
+            let totalGastos = 0;
+            let detallesVentas = '';
+            let countVentas = 0;
+            let countGastos = 0;
+            let countCancel = 0;
+
+            salesForDay.forEach(venta => { // Iterar sobre TODAS las ventas del día
+                let methodClass = '';
+                if(venta.method !== 'CANCELADO' && venta.method !== 'GASTO PROVEEDOR') {
+                    // VENTA EXITOSA
+                    countVentas++;
+                    // const subtotalVenta = venta.total / 1.16; // IVA Eliminado
+                    // const ivaVenta = venta.total - subtotalVenta; // IVA Eliminado
+
+                    totalVendido += venta.total;
+                    // totalIVA += ivaVenta; // IVA Eliminado
+                     // Asegurarse de que venta.items sea un array antes de reducir
+                     if (Array.isArray(venta.items)) {
+                         totalItems += venta.items.reduce((acc, item) => acc + (item.quantity || 1), 0); // Default quantity to 1
+                     }
+
+                    if (venta.method === 'Efectivo') {
+                        ventasEfectivo += venta.total;
+                    } else {
+                        ventasTarjeta += venta.total;
+                    }
+                } else if (venta.method === 'GASTO PROVEEDOR') {
+                    // GASTO
+                    countGastos++;
+                    methodClass = 'text-yellow-600 font-semibold';
+                    totalGastos += venta.total; // es un número negativo
+                } else { 
+                    // CANCELADO
+                    countCancel++;
+                    methodClass = 'text-red-500 font-semibold';
+                }
+
+                detallesVentas += `
+                    <tr class="border-b">
+                        <td class="py-2 px-4">${new Date(venta.date).toLocaleTimeString('es-MX')}</td>
+                        <td class="py-2 px-4">${venta.id}</td>
+                        <td class="py-2 px-4">${venta.client}</td>
+                        <td class="py-2 px-4 ${methodClass}">${venta.method}</td>
+                        <td class="py-2 px-4 text-right ${methodClass}">${formatCurrency(venta.total)}</td>
+                    </tr>
+                `;
+            });
+            
+            const totalNeto = totalVendido + totalGastos; // totalGastos es negativo
+
+            dynamicContentArea.innerHTML = `
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Reporte de Cierre de Caja (${today})</h2>
+                <div class="space-y-4">
+                    <div class="p-4 bg-gray-100 rounded-lg">
+                        <h3 class="font-bold text-lg text-blue-700">Resumen General (Neto)</h3>
+                        <p class="text-gray-800">Total Vendido (Neto): <span class="font-bold text-2xl">${formatCurrency(totalNeto)}</span></p>
+                        <p class="text-gray-600">(Ingresos: ${formatCurrency(totalVendido)}) - (Egresos: ${formatCurrency(Math.abs(totalGastos))})</p>
+                        <!-- <p class="text-gray-600">Total IVA (de ventas): <span class="font-bold">${formatCurrency(totalIVA)}</span></p> --> <!-- IVA Eliminado -->
+                        <p class="text-gray-600">Total de Artículos Vendidos: <span class="font-bold">${totalItems}</span></p>
+                    </div>
+
+                    <div class="p-4 bg-gray-100 rounded-lg">
+                        <h3 class="font-bold text-lg text-blue-700">Desglose (Ventas Exitosas)</h3>
+                        <p class="text-gray-600">Ventas en Efectivo: <span class="font-bold">${formatCurrency(ventasEfectivo)}</span></p>
+                        <p class="text-gray-600">Ventas con Tarjeta: <span class="font-bold">${formatCurrency(ventasTarjeta)}</span></p>
+                    </div>
+                    
+                    <div class="p-4 bg-gray-100 rounded-lg">
+                        <h3 class="font-bold text-lg text-blue-700">Resumen de Transacciones</h3>
+                        <p class="text-gray-600">Ventas Exitosas: <span class="font-bold">${countVentas}</span></p>
+                        <p class="text-gray-600">Pagos a Proveedor: <span class="font-bold">${countGastos}</span></p>
+                        <p class="text-gray-600">Cancelaciones: <span class="font-bold text-red-600">${countCancel}</span></p>
+                    </div>
+
+                    <div class="p-4 bg-gray-100 rounded-lg">
+                        <h3 class="font-bold text-lg text-blue-700">Historial Completo del Día</h3>
+                        <div class="max-h-60 overflow-y-auto border rounded-lg mws-modern-table-container">
+                            <table class="w-full text-left text-sm mws-modern-table">
+                                <thead class="sticky top-0 bg-gray-200 z-10">
+                                    <tr class="border-b">
+                                        <th class="py-2 px-4">Hora</th>
+                                        <th class="py-2 px-4">Orden #</th>
+                                        <th class="py-2 px-4">Cliente</th>
+                                        <th class="py-2 px-4">Método</th>
+                                        <th class="py-2 px-4 text-right">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${detallesVentas || `<tr><td colspan="5" class="text-center py-4">No hay ventas registradas para hoy.</td></tr>`}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="showDepartmentView()" class="mt-8 w-full bg-gray-200 text-gray-700 font-semibold py-3 rounded-lg hover:bg-gray-300 transition-all">
+                    Volver al Terminal POS
+                </button>
+            `;
+        }
+        
+        /**
+         * Muestra el editor de Departamentos (SpeedKeys)
+         */
+        function showDepartmentEditor() {
+            currentMenuDisplay.textContent = 'MWS / Departamentos';
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll p-6 bg-white rounded-lg shadow-inner';
+            
+            let gridHTML = '<div class="speedkey-editor-grid">';
+            
+            // Botones de departamentos existentes
+            departments.forEach(dept => {
+                gridHTML += `
+                    <button onclick="showDepartmentForm(${dept.id})" class="speedkey-editor-btn">
+                        <div class="dept-icon">${renderIcon(dept.icon)}</div>
+                        <span class="dept-name">${dept.name}</span>
+                    </button>
+                `;
+            });
+            
+            // Botón para agregar nuevo
+            gridHTML += `
+                <button onclick="showDepartmentForm(null)" class="speedkey-editor-btn">
+                    <div class="dept-icon">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
+                    </div>
+                    <span class="dept-name">Agregar Key</span>
+                </button>
+            `;
+            
+            gridHTML += '</div>';
+
+            dynamicContentArea.innerHTML = `
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">Editar Departamentos (SpeedKeys)</h2>
+                <p class="text-gray-600 mb-4">Haz clic en un departamento para editarlo o agregar uno nuevo.</p>
+                ${gridHTML}
+            `;
+        }
+        
+        /**
+         * Muestra el formulario para crear/editar un departamento
+         */
+        function showDepartmentForm(deptId) {
+            const isEditing = deptId !== null;
+            const dept = isEditing ? departments.find(d => d.id === deptId) : {};
+            
+            currentMenuDisplay.textContent = `MWS / Departamentos / ${isEditing ? 'Editar' : 'Crear'}`;
+            dynamicContentArea.className = 'flex-grow overflow-y-auto pr-2 custom-scroll p-6 bg-white rounded-lg shadow-inner';
+            
+            dynamicContentArea.innerHTML = `
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">${isEditing ? 'Editar Departamento' : 'Nuevo Departamento'}</h2>
+                <form id="dept-form" class="space-y-4 max-w-lg">
+                    <input type="hidden" id="dept-id" value="${dept.id || ''}">
+                    <input type="hidden" id="dept-icon" value="${dept.icon || 'svg_default'}">
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Nombre Departamento</label>
+                        <input type="text" id="dept-name" value="${dept.name || ''}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700">Icono</label>
+                        <div class="mt-1 flex items-center space-x-4">
+                            <div id="dept-icon-preview" class="w-16 h-16 p-2 border rounded-lg bg-gray-100 flex items-center justify-center">
+                                ${renderIcon(dept.icon)}
+                            </div>
+                            <button type="button" onclick="openIconPicker()" class="mws-button">Elegir de la Biblioteca</button>
+                            <input type="file" id="dept-icon-upload" onchange="handleIconUpload(event)" accept="image/svg+xml, image/png, image/jpeg" class="text-xs">
+                        </div>
+                         <p class="text-xs text-gray-500 mt-1">Sube un archivo (SVG, PNG, JPG) o elige uno. Los iconos importados pueden afectar el rendimiento.</p>
+                    </div>
+                    
+                    <div class="flex space-x-4 pt-4">
+                        <button type="button" onclick="saveDepartment()" class="w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700">Guardar</button>
+                        <button type="button" onclick="showDepartmentEditor()" class="w-full bg-gray-200 text-gray-700 font-semibold py-2 px-4 rounded-lg hover:bg-gray-300">Cancelar</button>
+                        ${isEditing ? `<button type="button" onclick="deleteDepartment(${dept.id})" class="w-full bg-red-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-red-700">Eliminar</button>` : ''}
+                    </div>
+                </form>
+            `;
+        }
+        
+        function openIconPicker() {
+            const grid = document.getElementById('icon-picker-grid');
+            grid.innerHTML = '';
+            for (const key in iconLibrary) {
+                grid.innerHTML += `
+                    <button class="icon-picker-btn" onclick="selectIcon('${key}')">
+                        <img src="${iconLibrary[key]}" alt="${key}" class="w-10 h-10 mx-auto"> 
+                    </button>
+                `;
+            }
+            iconPickerModal.classList.remove('hidden');
+        }
+        
+        function selectIcon(iconKey) {
+            document.getElementById('dept-icon').value = iconKey; // Guardar la clave del icono
+            document.getElementById('dept-icon-preview').innerHTML = renderIcon(iconKey); // Renderizar la imagen
+            closeIconPicker();
+        }
+        
+        function closeIconPicker() {
+            iconPickerModal.classList.add('hidden');
+        }
+        
+        function handleIconUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            if (file.size > 100 * 1024) { // 100KB Límite
+                alert("El archivo es muy grande. Intenta con una imagen de menos de 100KB.");
+                 event.target.value = ''; // Limpiar el input file
+                return;
+            }
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const dataURL = e.target.result;
+                // Guardar la dataURL directamente como 'icon'
+                document.getElementById('dept-icon').value = dataURL; 
+                document.getElementById('dept-icon-preview').innerHTML = renderIcon(dataURL); // Renderizar la imagen subida
+                alert("Icono personalizado cargado. No olvides guardar el departamento.");
+            };
+             reader.onerror = (error) => {
+                 console.error("Error reading file:", error);
+                 alert("Hubo un error al cargar el icono.");
+             };
+            reader.readAsDataURL(file);
+             event.target.value = ''; // Limpiar el input file después de leer
+        }
+
+        function saveDepartment() {
+            const deptIdInput = document.getElementById('dept-id');
+             const deptId = deptIdInput ? deptIdInput.value : null; // Check if element exists
+            const isEditing = !!deptId;
+            const name = document.getElementById('dept-name').value.trim();
+            const icon = document.getElementById('dept-icon').value; // Ahora es la clave o dataURL
+            
+            if (!name) {
+                alert('El nombre es obligatorio.');
+                return;
+            }
+            
+            let oldName = null;
+             const currentDeptId = isEditing ? parseInt(deptId) : Date.now(); // Generate new ID if needed
+
+            if (isEditing) {
+                const dept = departments.find(d => d.id === currentDeptId);
+                 if (!dept) {
+                     alert("Error: No se encontró el departamento para editar.");
+                     return;
+                 }
+                oldName = dept.name;
+                dept.name = name;
+                dept.icon = icon; // Guardar la clave o dataURL
+            } else {
+                if (departments.some(d => d.name === name)) {
+                    alert('Ese departamento ya existe.');
+                    return;
+                }
+                const newDept = {
+                    id: currentDeptId,
+                    name: name,
+                    icon: icon // Guardar la clave o dataURL
+                };
+                departments.push(newDept);
+            }
+            
+            // Actualizar productos si el nombre del departamento cambió
+            if (isEditing && oldName !== name) {
+                allProducts.forEach(p => {
+                    if (p.category === oldName) {
+                        p.category = name;
+                    }
+                });
+                saveDataToStorage('vetPOS_products', allProducts);
+            }
+
+            saveDataToStorage('vetPOS_departments', departments);
+            alert('Departamento guardado.');
+            
+            showDepartmentEditor(); // Volver al editor
+            // renderDepartments(); // No es necesario aquí, showDepartmentEditor lo hace al recargar
+        }
+        
+        function deleteDepartment(deptId) {
+             const idToDelete = parseInt(deptId); // Asegurar que sea número
+            const dept = departments.find(d => d.id === idToDelete);
+            if (!dept) return;
+
+            // Verificar si hay productos usando este departamento
+            const productsExist = allProducts.some(p => p.category === dept.name);
+            if (productsExist) {
+                alert(`No se puede eliminar "${dept.name}". Aún existen productos en este departamento. Reasígnelos primero.`);
+                return;
+            }
+
+            if (confirm(`¿Estás seguro de que quieres eliminar el departamento "${dept.name}"?`)) {
+                departments = departments.filter(d => d.id !== idToDelete);
+                saveDataToStorage('vetPOS_departments', departments);
+                alert('Departamento eliminado.');
+                showDepartmentEditor();
+                // renderDepartments(); // No es necesario aquí, showDepartmentEditor lo hace al recargar
+            }
+        }
+
+
+        // --- INICIALIZACIÓN ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDataFromStorage(); // Cargar datos persistentes
+            
+            orderNumberEl.textContent = generateOrderNumber();
+            updateCurrentTime();
+            setInterval(updateCurrentTime, 60000); // Actualizar hora cada minuto
+
+            startNewOrder(); // Iniciar la primera orden
+            showDepartmentView(); // Cargar la vista principal del POS (SOLO Departamentos)
+
+            // Listener para la barra de búsqueda global
+            globalSearchBar.addEventListener('input', () => {
+                // Determinar si estamos viendo departamentos o productos
+                const currentBreadcrumb = currentMenuDisplay.textContent;
+                const isViewingProducts = !currentMenuDisplay.classList.contains('hidden');
+                
+                if (isViewingProducts && !currentBreadcrumb.startsWith('MWS /')) {
+                     // Si estamos viendo productos (breadcrumb visible y no MWS), re-filtrar
+                     showProductsForCategory(currentBreadcrumb);
+                } 
+                // Si estamos en la vista de departamentos (breadcrumb oculto) o en MWS, la búsqueda no hace nada aquí
+            });
+
+
+
+            // Listener para la barra de búsqueda de clientes
+            const clientSearchInputEl = document.getElementById('client-search-input');
+            if (clientSearchInputEl) {
+                clientSearchInputEl.addEventListener('input', (e) => {
+                    renderClientList(e.target.value);
+                });
+            } else {
+                // El elemento puede no existir si el modal no se ha abierto aún, 
+                // así que solo logueamos un warning, no un error fatal.
+                console.warn("Client search input not found initially.");
+            }
+        });
+    </script>
+</body>
+</html>
+
+
+
+
